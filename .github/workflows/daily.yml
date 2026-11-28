@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: wb-daily
@@ -84,3 +84,17 @@ jobs:
           else
             echo "- 未产出结论文案，请查看上方日志" >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Publish result file
+        if: always()
+        run: |
+          if [ -f "${{ runner.temp }}/wb_result.json" ]; then
+            cp "${{ runner.temp }}/wb_result.json" last-run-result.md
+          else
+            printf '%s\n' "## Buddy 加油站每日自动化" "" "- 运行时间：$(date -u '+%Y-%m-%d %H:%M:%S UTC')" "" "- 未产出结论文案，请查看上方日志" > last-run-result.md
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout "${{ github.ref_name }}"
+          git add last-run-result.md
+          git diff --cached --quiet || { git commit -m "chore: update last run result [skip ci]" && git push; }
